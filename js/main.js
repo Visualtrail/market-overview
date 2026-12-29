@@ -18,6 +18,13 @@ const app = {
     app.settings = { ...app.settings, ...patch };
     saveSettings(app.settings);
   },
+  toggleTheme() {
+    const theme = app.settings.theme === 'light' ? 'dark' : 'light';
+    app.patchSettings({ theme });
+    document.documentElement.dataset.theme = theme;
+    app.view?.themeChanged?.();
+    render();
+  },
   openSettings: () => openSettings($('settings'), app.settings, (next) => {
     app.patchSettings(next);
     app.chartTf = null;

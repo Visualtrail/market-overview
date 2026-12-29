@@ -15,7 +15,9 @@ export class Header {
         <div><dt>Auto-reconnect</dt><dd data-k="re"></dd></div>
         <div><dt>Last update</dt><dd data-k="last"></dd></div>
       </dl>
-      <button type="button" class="ghost" data-open-settings>Settings</button>`;
+      <div class="header-actions"><button type="button" class="ghost" data-theme-toggle data-k="theme"></button>
+      <button type="button" class="ghost" data-open-settings>Settings</button></div>`;
+    root.querySelector('[data-theme-toggle]').onclick = () => app.toggleTheme();
     root.querySelector('[data-open-settings]').onclick = () => app.openSettings();
     this.b = new Binder(root);
     this.alertText = '';
@@ -25,6 +27,7 @@ export class Header {
     const { b, app: { data, settings: { timezone: tz } } } = this;
     const h = data.health(now);
     const s = h.socket;
+    b.set('theme', this.app.settings.theme === 'light' ? 'Dark theme' : 'Light theme');
     b.set('time', clock(now, tz));
     b.set('date', `${dateTime(now, tz, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${tz}`);
 

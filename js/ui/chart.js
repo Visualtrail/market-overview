@@ -5,13 +5,17 @@ import { dateTime, hhmm, num } from '../format.js';
 import { IndicatorState } from '../indicators.js';
 import { Binder } from './dom.js';
 
-const C = { up: '#2fbf8a', down: '#f2607a', ema: ['#3987e5', '#c98500', '#d55181'], text: '#a3a9cc', grid: '#20254433', line: '#2b3158', accent: '#8d7bff', level: '#6f78ad' };
+const THEMES = {
+  dark: { up: '#2fbf8a', down: '#f2607a', ema: ['#3987e5', '#c98500', '#d55181'], text: '#a3a9cc', grid: '#20254433', line: '#2b3158', accent: '#8d7bff', level: '#a0a4b0' },
+  light: { up: '#15906a', down: '#d63a57', ema: ['#2a78d6', '#a86f00', '#d0407c'], text: '#555c7c', grid: '#e9ebf5', line: '#cfd4e8', accent: '#5a48d6', level: '#767b88' },
+};
 const quiet = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
 
 export class PriceChart {
   constructor(root, inst, tf, pane, app, decimals) {
     Object.assign(this, { inst, app, decimals });
     const s = app.settings;
+    const C = this.colors = THEMES[s.theme];
     root.innerHTML = `<div class="legend"><span data-k="ohlc"></span>${s.emaPeriods.map((p, i) => `<span><i class="key e${i}"></i>EMA ${p} <b data-k="e${i}"></b></span>`).join('')}<span data-k="sub"></span></div><div class="canvas"></div>`;
     this.b = new Binder(root);
     this.box = root.querySelector('.canvas');
@@ -39,10 +43,10 @@ export class PriceChart {
         },
       },
     });
-    const fmt = { type: 'price', precision: decimals, minMove: 10 ** -decimals };
-    this.candles = this.chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceFormat: fmt });
-    this.emas = C.ema.map((color) => this.chart.addSeries(LineSeries, { color, lineWidth: 2, priceFormat: fmt, ...quiet }));
     this.lines = {};
+    const fmt = { type: 'price', precision: decimals, minMove: 10 ** -decimals };
+    this.candles = this.chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceFormat: fmt, autoscaleInfoProvider: (base) => this.#withLevels(base()) });
+    this.emas = C.ema.map((color) => this.chart.addSeries(LineSeries, { color, lineWidth: 2, priceFormat: fmt, ...quiet }));
     this.sub = [];
     this.chart.subscribeCrosshairMove((p) => {
       this.hover = p.time ?? null;
@@ -52,6 +56,7 @@ export class PriceChart {
   }
 
   show(tf, pane) {
+    const C = this.colors;
     this.tf = tf;
     this.pane = pane;
     for (const x of this.sub) this.chart.removeSeries(x);
@@ -81,6 +86,7 @@ export class PriceChart {
     return [i.hist, i.macd, i.signal];
   }
   #point(time, value, k) {
+    const C = this.colors;
     if (value == null) return { time };
     return this.pane === 'macd' && k === 0 ? { time, value, color: value >= 0 ? `${C.up}99` : `${C.down}99` } : { time, value };
   }
@@ -112,6 +118,7 @@ export class PriceChart {
   }
 
   update(daily) {
+    const C = this.colors;
     const s = this.series;
     const last = s.last;
     if (!last) return;
@@ -123,16 +130,25 @@ export class PriceChart {
       this.#put(last, s.latest);
       this.#legend();
     }
-    this.#level('PDH', daily.pdh, C.level);
-    this.#level('PDL', daily.pdl, C.level);
+    this.#level('PDH', daily.pdh, C.level, LineStyle.Solid);
+    this.#level('PDL', daily.pdl, C.level, LineStyle.Solid);
+    this.#level('Day open', daily.open, C.level, LineStyle.LargeDashed);
   }
 
-  #level(title, price, color) {
+  /** Stretch the automatic price scale so the daily levels are always in view. */
+  #withLevels(info) {
+    if (!info?.priceRange) return info;
+    const prices = Object.values(this.lines).map((l) => l.price);
+    const { minValue, maxValue } = info.priceRange;
+    return { ...info, priceRange: { minValue: Math.min(minValue, ...prices), maxValue: Math.max(maxValue, ...prices) } };
+  }
+
+  #level(title, price, color, lineStyle) {
     const have = this.lines[title];
     if (have?.price === price) return;
     if (have) this.candles.removePriceLine(have.line);
     delete this.lines[title];
-    if (price != null) this.lines[title] = { price, line: this.candles.createPriceLine({ price, title, color, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true }) };
+    if (price != null) this.lines[title] = { price, line: this.candles.createPriceLine({ price, title, color, lineWidth: 1, lineStyle, axisLabelVisible: true }) };
   }
 
   #legend() {
@@ -146,6 +162,9 @@ export class PriceChart {
     this.b.set('sub', this.pane === 'atr' ? `ATR ${s.atrPeriod}: ${num(p.i.atr, Math.max(2, d))}` : this.pane === 'rsi' ? `RSI ${s.rsiPeriod}: ${num(p.i.rsi, 1)}`
       : `MACD ${num(p.i.macd, d)}  Signal ${num(p.i.signal, d)}  Histogram ${num(p.i.hist, d)}`);
   }
+
+  get visibleRange() { return this.chart.timeScale().getVisibleLogicalRange(); }
+  set visibleRange(r) { if (r) this.chart.timeScale().setVisibleLogicalRange(r); }
 
   destroy() { this.chart.remove(); }
 }

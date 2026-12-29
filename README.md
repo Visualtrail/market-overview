@@ -57,6 +57,10 @@ Every instrument and timeframe has its own candles and its own ATR, 25 in total.
 
 **Market bias.** Each timeframe is scored from six votes: EMA alignment (25 points), trend (20), price vs EMA 50 (15), RSI (15), MACD (15) and price vs EMA 20 (10). RSI is bullish from 55 and bearish to 45. Votes can be partial, for example when EMA 200 disagrees with the other two. The scores are weighted 1D 35%, 4H 30%, 1H 20%, 15M 10%, 5M 5%. At 60% or more a side becomes LONG BIAS or SHORT BIAS, otherwise the result is NEUTRAL / WAIT. The analysis page shows every vote. It describes current conditions and is not a trading signal.
 
+## Chart and theme
+
+The analysis chart shows the previous day high and low as solid grey lines and the day open as a dashed grey line. The price scale always includes them. **Full screen** enlarges the chart; press Esc or the same button to leave. The button at the top right switches between the dark and light theme, and the choice is remembered.
+
 ## Live data
 
 - One WebSocket carries all prices and candles. REST is used only for discovery, history and filling gaps after a reconnect.

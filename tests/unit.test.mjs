@@ -149,6 +149,7 @@ test('discovery: HIP-3 names, delisted markets, look-alikes and Brent fallback',
 test('price decimals and settings validation', () => {
   assert.deepEqual([autoDecimals(48026, 5), autoDecimals(3543.7, 4), autoDecimals(41.136, 2), autoDecimals(78.75, 3)], [0, 1, 3, 3]);
   assert.deepEqual(validate(DEFAULTS), {});
+  assert.ok(validate({ ...DEFAULTS, theme: 'blue' }).theme);
   assert.ok(validate({ ...DEFAULTS, timezone: 'Mars/Base' }).timezone);
   assert.ok(validate({ ...DEFAULTS, emaPeriods: [50, 20, 200] }).emaPeriods);
   assert.ok(validate({ ...DEFAULTS, weights: { ...DEFAULTS.weights, '1d': 90 } }).weights);

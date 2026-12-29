@@ -22,7 +22,7 @@ export class Detail {
       ['MACD', 'macd'], ['Signal', 'sig'], ['Histogram', 'hist'], [`Price vs EMA ${p1}`, 'v0'], [`Price vs EMA ${p2}`, 'v1'], ['Trend', 'trend'],
     ];
     root.innerHTML = `
-      <nav class="tabs" aria-label="Instruments"><a href="#/">All markets</a>${INSTRUMENTS.map((i) => `<a href="#/${i.key}" ${i.key === key ? 'aria-current="page"' : ''}>${i.key}</a>`).join('')}</nav>
+      <nav class="tabs" aria-label="Instruments"><a class="back" href="#/"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7 3 2 8l5 5M2 8h12" fill="none" stroke="currentColor" stroke-width="2"/></svg>Back to overview</a>${INSTRUMENTS.map((i) => `<a href="#/${i.key}" ${i.key === key ? 'aria-current="page"' : ''}>${i.key}</a>`).join('')}</nav>
       <section class="hero" data-k="hero">
         <div><h2>${key}</h2><p>${esc(this.inst.name)} <code data-k="market"></code></p><p class="warn" data-k="note"></p></div>
         <div><p class="price" data-k="x.price"></p><p class="change"><span data-k="x.r24"></span> <span data-k="x.r24p"></span> <small>24h</small><em data-k="flag"></em></p></div>
@@ -32,7 +32,8 @@ export class Detail {
       <div class="split wide">
         <section class="panel chart-panel" aria-label="Candlestick chart">
           <div class="panel-head">${segmented('ctf', 'Chart timeframe', TIMEFRAMES.map((t) => ({ value: t.id, label: t.label })), this.tf)}
-          ${segmented('pane', 'Lower indicator', [{ value: 'atr', label: 'ATR' }, { value: 'rsi', label: 'RSI' }, { value: 'macd', label: 'MACD' }], this.pane)}</div>
+          ${segmented('pane', 'Lower indicator', [{ value: 'atr', label: 'ATR' }, { value: 'rsi', label: 'RSI' }, { value: 'macd', label: 'MACD' }], this.pane)}
+          <button type="button" class="ghost full" data-full>Full screen</button></div>
           <div class="chart"><p class="loading">Loading candles from Hyperliquid</p></div>
         </section>
         <div class="stack">
@@ -41,6 +42,12 @@ export class Detail {
           <section class="panel" id="calc" aria-label="ATR distance calculator"></section>
         </div>
       </div>
+      <section class="panel bias-panel" aria-labelledby="h-bias"><div class="panel-head"><h2 id="h-bias">How the bias is calculated</h2></div>
+        <div class="scroll"><table class="data"><thead><tr><th scope="col">Timeframe</th><th scope="col">Weight</th>${Object.entries(COMPONENTS).map(([id, c]) => `<th scope="col">${id === 'ema1' ? `Price vs EMA ${p1}` : id === 'ema2' ? `Price vs EMA ${p2}` : c.label}<small>${c.points} points</small></th>`).join('')}<th scope="col">Bullish score</th><th scope="col">Contribution</th></tr></thead>
+        <tbody>${[...TIMEFRAMES].reverse().map((t) => `<tr><th scope="row">${t.label}</th><td data-k="w.${t.id}"></td>${Object.keys(COMPONENTS).map((c) => `<td data-k="v.${t.id}.${c}"></td>`).join('')}<td data-k="sc.${t.id}"></td><td class="strong" data-k="ct.${t.id}"></td></tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row" colspan="9">Overall bullish score</th><td class="strong" data-k="total"></td></tr></tfoot></table></div>
+        <ul class="reasons" data-k="reasons"></ul>
+        <p class="note">Each component votes from fully bearish to fully bullish. A timeframe scores 0 to 100% bullish, and its contribution is that score times its weight. 60% or more on one side gives a bias, otherwise the result is neutral. It describes current conditions and is not a trading signal.</p></section>
       <section class="panel" aria-labelledby="h-ind"><div class="panel-head"><h2 id="h-ind">Technical indicators</h2></div>
         <div class="scroll"><table class="data"><thead><tr><th scope="col">Timeframe</th>${IND.map(([l]) => `<th scope="col">${l}</th>`).join('')}</tr></thead>
         <tbody>${TIMEFRAMES.map((t) => `<tr><th scope="row">${t.label}</th>${IND.map(([, id]) => `<td>${id === 'trend' ? `<span class="tag" data-k="i.${t.id}.trend"></span>` : `<span data-k="i.${t.id}.${id}"></span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -52,18 +59,36 @@ export class Detail {
         <section class="panel" aria-labelledby="h-st"><div class="panel-head"><h2 id="h-st">Daily statistics</h2></div>
           <dl class="rows two">${STATS.map(([l, id]) => `<div><dt>${l}</dt><dd data-k="x.${id}"></dd></div>`).join('')}<div><dt>ATR ${s.atrPeriod} (1D)</dt><dd data-k="x.atrD"></dd></div></dl>
           <p class="note" data-k="dayNote"></p></section>
-      </div>
-      <section class="panel" aria-labelledby="h-bias"><div class="panel-head"><h2 id="h-bias">How the bias is calculated</h2></div>
-        <div class="scroll"><table class="data"><thead><tr><th scope="col">Timeframe</th><th scope="col">Weight</th>${Object.entries(COMPONENTS).map(([id, c]) => `<th scope="col">${id === 'ema1' ? `Price vs EMA ${p1}` : id === 'ema2' ? `Price vs EMA ${p2}` : c.label}<small>${c.points} points</small></th>`).join('')}<th scope="col">Bullish score</th><th scope="col">Contribution</th></tr></thead>
-        <tbody>${[...TIMEFRAMES].reverse().map((t) => `<tr><th scope="row">${t.label}</th><td data-k="w.${t.id}"></td>${Object.keys(COMPONENTS).map((c) => `<td data-k="v.${t.id}.${c}"></td>`).join('')}<td data-k="sc.${t.id}"></td><td class="strong" data-k="ct.${t.id}"></td></tr>`).join('')}</tbody>
-        <tfoot><tr><th scope="row" colspan="9">Overall bullish score</th><td class="strong" data-k="total"></td></tr></tfoot></table></div>
-        <ul class="reasons" data-k="reasons"></ul>
-        <p class="note">Each component votes from fully bearish to fully bullish. A timeframe scores 0 to 100% bullish, and its contribution is that score times its weight. 60% or more on one side gives a bias, otherwise the result is neutral. It describes current conditions and is not a trading signal.</p></section>`;
+      </div>`;
     this.b = new Binder(root);
     this.chartBox = root.querySelector('.chart');
+    this.#fullScreen(root.querySelector('.chart-panel'), root.querySelector('[data-full]'));
     this.calc = new AtrCalculator(root.querySelector('#calc'), app, key);
     onSegment(root, 'ctf', (v) => { this.tf = app.chartTf = v; this.#resetChart(); this.update(Date.now()); });
     onSegment(root, 'pane', (v) => { this.pane = app.chartPane = v; this.chart?.show(this.tf, v); });
+  }
+
+  /**
+   * The panel first covers the page, which works everywhere, iPhones included. Where the browser
+   * allows it, real full screen is added on top. Leaving either one leaves both.
+   */
+  #fullScreen(panel, button) {
+    const onKey = (e) => { if (e.key === 'Escape') set(false); };
+    const set = (on) => {
+      panel.classList.toggle('expanded', on);
+      button.textContent = on ? 'Exit full screen' : 'Full screen';
+      document[on ? 'addEventListener' : 'removeEventListener']('keydown', onKey);
+      if (on) panel.requestFullscreen?.().catch(() => {});
+      else if (document.fullscreenElement === panel) document.exitFullscreen();
+    };
+    button.onclick = () => set(!panel.classList.contains('expanded'));
+    panel.addEventListener('fullscreenchange', () => { if (document.fullscreenElement !== panel) set(false); });
+  }
+
+  /** Rebuild the chart in the new colours at the same position. The next update() creates it. */
+  themeChanged() {
+    this.keepRange = this.chart?.visibleRange;
+    this.destroy();
   }
 
   #resetChart() {
@@ -137,6 +162,7 @@ export class Detail {
     if (html !== this.reasonsHtml) { this.reasonsHtml = html; b.each('reasons', (el) => { el.innerHTML = html; }); }
 
     if (!this.chart && inst.series[this.tf].last) this.chart = new PriceChart(this.chartBox, inst, this.tf, this.pane, app, p);
+    if (this.keepRange) { this.chart.visibleRange = this.keepRange; this.keepRange = null; }
     this.chart?.update(a.daily);
   }
 

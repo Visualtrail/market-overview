@@ -26,7 +26,7 @@ export function openSettings(dialog, settings, onSave) {
     </form>`;
     const form = dialog.querySelector('form');
     dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
-    dialog.querySelector('[data-reset]').onclick = () => render({ ...structuredClone(DEFAULTS), atrMode: settings.atrMode });
+    dialog.querySelector('[data-reset]').onclick = () => render({ ...structuredClone(DEFAULTS), atrMode: settings.atrMode, theme: settings.theme });
     form.onsubmit = (e) => {
       e.preventDefault();
       const f = new FormData(form);

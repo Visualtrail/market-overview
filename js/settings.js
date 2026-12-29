@@ -15,6 +15,7 @@ export const DEFAULTS = {
   defaultTf: '1h',
   decimals: Object.fromEntries(INSTRUMENTS.map((i) => [i.key, null])), // null = automatic
   atrMode: 'abs',
+  theme: 'dark',
 };
 
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
@@ -33,6 +34,7 @@ export function validate(s) {
   if (!w.every((n) => Number.isFinite(n) && n >= 0 && n <= 100) || Math.abs(w.reduce((a, b) => a + b, 0) - 100) > 0.01) e.weights = 'The five weights must add up to 100.';
   if (!TF_BY_ID[s.defaultTf]) e.defaultTf = 'Choose a timeframe.';
   if (!INSTRUMENTS.every((i) => s.decimals?.[i.key] === null || isInt(s.decimals?.[i.key], 0, 6))) e.decimals = 'Decimals must be automatic or 0 to 6.';
+  if (!['dark', 'light'].includes(s.theme)) e.theme = 'Choose a theme.';
   return e;
 }
 
