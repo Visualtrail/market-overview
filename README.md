@@ -2,6 +2,8 @@
 
 A real-time dashboard for BTC, gold, silver, WTI crude oil and the S&P 500. All data comes from [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api). It is an analysis tool: there are no accounts, API keys or orders.
 
+**Open it online:** <https://visualtrail.github.io/market-overview/>
+
 ## Start on Windows 11
 
 1. Install [Node.js](https://nodejs.org) 20 or newer.
